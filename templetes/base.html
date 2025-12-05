@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Premium 4K cinema booking experience with luxury seating and loyalty rewards">
+    <title>{% block title %}CinePro - Premium Cinema Experience{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '{{ theme.primary }}',
+                        secondary: '{{ theme.secondary }}',
+                        accent: '{{ theme.accent_primary }}',
+                        success: '{{ theme.success }}',
+                        warning: '{{ theme.warning }}',
+                        'text-primary': '{{ theme.text_primary }}',
+                        'text-secondary': '{{ theme.text_secondary }}'
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-ring': 'pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
+                        'screen-shine': 'screen-shine 3s linear infinite',
+                        'neon-pulse': 'neon-pulse 2s ease-in-out infinite alternate'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Core Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --primary: {
+                    {
+                    theme.primary
+                }
+            }
+
+            ;
+
+            --secondary: {
+                    {
+                    theme.secondary
+                }
+            }
+
+            ;
+
+            --accent-primary: {
+                    {
+                    theme.accent_primary
+                }
+            }
+
+            ;
+
+            --accent-secondary: {
+                    {
+                    theme.accent_secondary
+                }
+            }
+
+            ;
+
+            --success: {
+                    {
+                    theme.success
+                }
+            }
+
+            ;
+
+            --warning: {
+                    {
+                    theme.warning
+                }
+            }
+
+            ;
+
+            --text-primary: {
+                    {
+                    theme.text_primary
+                }
+            }
+
+            ;
+
+            --text-secondary: {
+                    {
+                    theme.text_secondary
+                }
+            }
+
+            ;
+
+            --vip: {
+                    {
+                    theme.vip
+                }
+            }
+
+            ;
+
+            --premium: {
+                    {
+                    theme.premium
+                }
+            }
+
+            ;
+
+            --standard: {
+                    {
+                    theme.standard
+                }
+            }
+
+            ;
+
+            --budget: {
+                    {
+                    theme.budget
+                }
+            }
+
+            ;
+
+            --screen-glow: {
+                    {
+                    theme.screen_glow
+                }
+            }
+
+            ;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 text-white font-sans antialiased selection:bg-pink-500 selection:text-white">
+    <nav class="fixed w-full z-50 top-0 transition-all duration-300 glass-effect" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center space-x-3 cursor-pointer group"
+                    onclick="window.location.href='/'">
+                    <div
+                        class="w-12 h-12 bg-gradient-to-r from-pink-500 to-purple-600 rounded-full flex items-center justify-center neon-glow group-hover:rotate-12 transition-transform">
+                        <i class="fas fa-film text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1
+                            class="text-2xl font-extrabold bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
+                            CinePro</h1>
+                        <p class="text-xs text-gray-400 font-medium">Premium Experience</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="/" class="text-gray-300 hover:text-white transition-all duration-300 relative group">
+                        <i class="fas fa-home mr-2"></i>Home
+                        <span
+                            class="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-pink-500 to-purple-600 transition-all duration-300 group-hover:w-full"></span>
+                    </a>
+                    <a href="/movies" class="text-gray-300 hover:text-white transition-all duration-300 relative group">
+                        <i class="fas fa-film mr-2"></i>Movies
+                    </a>
+                    <a href="/events" class="text-gray-300 hover:text-white transition-all duration-300 relative group">
+                        <i class="fas fa-calendar-star mr-2"></i>Events
+                    </a>
+                    <a href="/offers" class="text-gray-300 hover:text-white transition-all duration-300 relative group">
+                        <i class="fas fa-tag mr-2"></i>Offers
+                    </a>
+                </div>
+
+                <!-- User Section -->
+                <div class="flex items-center space-x-4">
+                    {% if current_user %}
+                    <!-- Notifications -->
+                    <div class="relative">
+                        <button
+                            class="glass-effect w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/10 transition-all">
+                            <i class="fas fa-bell text-gray-300"></i>
+                            <span
+                                class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-xs flex items-center justify-center text-white">3</span>
+                        </button>
+                    </div>
+
+                    <!-- User Profile -->
+                    <div
+                        class="flex items-center space-x-3 glass-effect px-4 py-2 rounded-full hover:bg-white/10 transition-all cursor-pointer">
+                        <div
+                            class="w-10 h-10 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
+                            <span class="font-bold text-sm">{{ current_user.name[0] }}</span>
+                        </div>
+                        <div class="hidden sm:block">
+                            <p class="text-sm font-semibold">{{ current_user.name }}</p>
+                            <p class="text-xs text-gray-400">{{ current_user.get_loyalty_tier()['tier'] }}</p>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                    </div>
+
+                    <!-- Logout Button -->
+                    <button onclick="logout()"
+                        class="bg-gradient-to-r from-red-500 to-pink-600 px-4 py-2 rounded-full text-sm font-semibold hover:from-red-600 hover:to-pink-700 transition-all transform hover:scale-105">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </button>
+                    {% else %}
+                    <button onclick="showAuthModal('login')"
+                        class="bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-2 rounded-full font-semibold hover:from-pink-600 hover:to-purple-700 transition-all transform hover:scale-105 neon-glow">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-20 min-h-screen">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-20 bg-gradient-to-r from-black/50 to-gray-900/50 py-12 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <div class="mb-6">
+                <h3
+                    class="text-2xl font-bold bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
+                    CinePro</h3>
+                <p class="text-gray-400 mt-2">The Future of Cinema Experience</p>
+            </div>
+            <p class="text-gray-500 text-sm">
+                © 2025 CinePro. All Rights Reserved. | Powered by <i class="fas fa-bolt text-yellow-400"></i> Premium
+                Tech
+            </p>
+        </div>
+    </footer>
+
+    <!-- Auth Modal -->
+    <div id="authModal"
+        class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-effect rounded-3xl p-8 max-w-md w-full mx-4 transform scale-95 transition-all duration-300"
+            id="authModalContent">
+            <!-- Close Button -->
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <!-- Modal Content -->
+            <div id="authModalBody">
+                <!-- Content loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Scripts -->
+    <script>
+        // Global variables
+        const THEME_COLORS = {
+            success: '{{ theme.success }}',
+            vip: '{{ theme.vip }}',
+            premium: '{{ theme.premium }}',
+            standard: '{{ theme.standard }}',
+            budget: '{{ theme.budget }}',
+            accent_primary: '{{ theme.accent_primary }}',
+            accent_secondary: '{{ theme.accent_secondary }}'
+        };
+
+        // Socket.IO initialization
+        const socket = io({
+            transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionAttempts: 5
+        });
+
+        socket.on('connect', () => {
+            console.log('Connected to CinePro realtime server');
+        });
+
+        socket.on('disconnect', () => {
+            console.log('Disconnected from server');
+        });
+
+        // Authentication functions
+        function showAuthModal(mode = 'login') {
+            const modal = document.getElementById('authModal');
+            const content = document.getElementById('authModalBody');
+
+            const loginHtml = `
+                <h2 class="text-3xl font-bold mb-2 text-center">Welcome Back</h2>
+                <p class="text-gray-400 text-center mb-6">Sign in to unlock premium features</p>
+                <form id="loginForm" class="space-y-4">
+                    <input type="text" id="loginUsername" placeholder="Username" required
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <input type="password" id="loginPassword" placeholder="Password" required
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <button type="submit" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 py-3 rounded-lg font-semibold hover:from-pink-600 hover:to-purple-700 transition-all transform hover:scale-105">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                    </button>
+                </form>
+                <p class="text-center mt-4 text-gray-400">
+                    New to CinePro? <a href="#" onclick="showAuthModal('register')" class="text-purple-400 hover:text-purple-300 font-semibold">Create Account</a>
+                </p>
+            `;
+
+            const registerHtml = `
+                <h2 class="text-3xl font-bold mb-2 text-center">Join CinePro</h2>
+                <p class="text-gray-400 text-center mb-6">Unlock premium cinema experiences</p>
+                <form id="registerForm" class="space-y-4">
+                    <input type="text" id="regUsername" placeholder="Username" required minlength="3"
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <input type="password" id="regPassword" placeholder="Password" required minlength="6"
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <input type="text" id="regName" placeholder="Full Name" required
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <input type="email" id="regEmail" placeholder="Email Address" required
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <input type="tel" id="regPhone" placeholder="Phone Number (optional)"
+                           class="w-full px-4 py-3 rounded-lg bg-black/30 border border-gray-700 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all">
+                    <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-emerald-600 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-emerald-700 transition-all transform hover:scale-105">
+                        <i class="fas fa-user-plus mr-2"></i>Create Account
+                    </button>
+                </form>
+                <p class="text-center mt-4 text-gray-400">
+                    Already have an account? <a href="#" onclick="showAuthModal('login')" class="text-purple-400 hover:text-purple-300 font-semibold">Sign In</a>
+                </p>
+            `;
+
+            content.innerHTML = mode === 'login' ? loginHtml : registerHtml;
+
+            // Show modal with animation
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                document.getElementById('authModalContent').classList.remove('scale-95');
+                document.getElementById('authModalContent').classList.add('scale-100');
+            }, 10);
+
+            // Attach form handlers
+            if (mode === 'login') {
+                document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            } else {
+                document.getElementById('registerForm').addEventListener('submit', handleRegister);
+            }
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('authModal');
+            const content = document.getElementById('authModalContent');
+
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const response = await fetch('/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                closeAuthModal();
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const formData = {
+                username: document.getElementById('regUsername').value,
+                password: document.getElementById('regPassword').value,
+                name: document.getElementById('regName').value,
+                email: document.getElementById('regEmail').value,
+                phone: document.getElementById('regPhone').value,
+                favorite_genres: []
+            };
+
+            const response = await fetch('/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                closeAuthModal();
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        }
+
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                await fetch('/auth/logout', { method: 'POST' });
+                window.location.href = '/';
+            }
+        }
+
+        // Initialize page animations
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animate movie cards
+            anime({
+                targets: '.movie-card, .glass-effect',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutQuart'
+            });
+
+            // Animate floating elements
+            anime({
+                targets: '.floating',
+                translateY: [-10, 10],
+                duration: 4000,
+                direction: 'alternate',
+                loop: true,
+                easing: 'easeInOutSine'
+            });
+        });
+    </script>
+</body>
+
+</html>

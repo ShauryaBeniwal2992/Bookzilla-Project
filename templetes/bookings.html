@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="glass-effect rounded-3xl p-8 mb-8 fade-in">
+        <h1 class="text-4xl font-extrabold mb-6">
+            <span class="bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
+                My Bookings
+            </span>
+        </h1>
+        
+        <div id="bookings-container" class="space-y-6">
+            <div class="loading-spinner mx-auto"></div>
+        </div>
+        
+        <div id="pagination" class="flex justify-center gap-4 mt-8">
+            <!-- Pagination controls -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // FIX: Use an arrow function to prevent the event object being passed as the page argument
+    document.addEventListener('DOMContentLoaded', () => loadBookings(1));
+    
+    async function loadBookings(page = 1) {
+        // Double safety check in case it's called incorrectly elsewhere
+        if (typeof page !== 'number') page = 1;
+
+        const container = document.getElementById('bookings-container');
+        
+        try {
+            // FIX: Handle potential URL parsing errors in Blob/Preview environments
+            // If running in a preview (blob:) environment, relative URLs for fetch might fail or not find a backend.
+            let data;
+            const isPreview = window.location.protocol === 'blob:' || window.location.protocol === 'file:';
+
+            if (!isPreview) {
+                const response = await fetch(`/api/bookings?page=${page}`);
+                if (!response.ok) throw new Error('Network response was not ok');
+                data = await response.json();
+            } else {
+                // Mock data for preview mode since backend isn't reachable
+                console.log('Running in preview mode, using mock data.');
+                await new Promise(r => setTimeout(r, 800)); // Simulate network delay
+                data = {
+                    bookings: [
+                        {
+                            id: "BK" + Date.now(),
+                            movie_title: "Dune: Part Two (Preview Mode)",
+                            hall_name: "IMAX Grand (Hall 1)",
+                            show_date: new Date().toISOString(),
+                            show_time: "7:00 PM",
+                            total_amount: 850,
+                            status: "confirmed",
+                            booking_time: new Date().toISOString(),
+                            qr_code: "dummy_qr",
+                            is_checked_in: false
+                        },
+                        {
+                            id: "BK" + (Date.now() - 100000),
+                            movie_title: "Oppenheimer",
+                            hall_name: "Premium PXL (Hall 2)",
+                            show_date: new Date(Date.now() - 86400000).toISOString(),
+                            show_time: "4:00 PM",
+                            total_amount: 450,
+                            status: "confirmed",
+                            booking_time: new Date(Date.now() - 90000000).toISOString(),
+                            qr_code: "dummy_qr",
+                            is_checked_in: true
+                        }
+                    ],
+                    current_page: 1,
+                    total_pages: 1,
+                    total_bookings: 2
+                };
+            }
+            
+            if (!data.bookings || data.bookings.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-gray-400">
+                        <i class="fas fa-ticket-alt text-5xl mb-4 opacity-50"></i>
+                        <p class="text-xl">No bookings found yet</p>
+                        <a href="/" class="mt-4 inline-block text-purple-400 hover:text-purple-300">Browse Movies</a>
+                    </div>
+                `;
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = data.bookings.map(booking => `
+                <div class="glass-effect p-6 rounded-xl flex flex-col md:flex-row gap-6 items-center hover:bg-white/5 transition-all">
+                    <!-- QR Code -->
+                    <div class="w-32 h-32 bg-white p-2 rounded-lg shrink-0">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${booking.id}" 
+                             alt="QR Code" class="w-full h-full object-contain">
+                    </div>
+                    
+                    <!-- Info -->
+                    <div class="flex-1 text-center md:text-left">
+                        <h3 class="text-2xl font-bold mb-2">${booking.movie_title}</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-300">
+                            <p><i class="fas fa-calendar mr-2 text-accent"></i>${new Date(booking.show_date).toLocaleDateString()}</p>
+                            <p><i class="fas fa-clock mr-2 text-accent"></i>${booking.show_time}</p>
+                            <p><i class="fas fa-map-marker-alt mr-2 text-accent"></i>${booking.hall_name}</p>
+                            <p><i class="fas fa-hashtag mr-2 text-accent"></i>${booking.id}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Status & Price -->
+                    <div class="text-center md:text-right">
+                        <div class="text-2xl font-bold text-green-400 mb-1">₹${booking.total_amount}</div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase
+                            ${booking.status === 'confirmed' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}">
+                            ${booking.status}
+                        </span>
+                        <div class="text-xs text-gray-500 mt-2">
+                            Booked on ${new Date(booking.booking_time).toLocaleDateString()}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render pagination
+            renderPagination(data.current_page, data.total_pages);
+            
+        } catch (error) {
+            console.error('Error loading bookings:', error);
+            container.innerHTML = `
+                <div class="text-center py-8 text-red-400">
+                    <i class="fas fa-exclamation-circle text-3xl mb-2"></i>
+                    <p>Failed to load bookings. Please try again later.</p>
+                    <p class="text-xs text-gray-500 mt-2">${error.message}</p>
+                </div>`;
+        }
+    }
+
+    function renderPagination(current, total) {
+        const pagination = document.getElementById('pagination');
+        if (total <= 1) {
+            pagination.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        
+        // Previous Button
+        if (current > 1) {
+            html += `<button onclick="loadBookings(${current - 1})" class="px-4 py-2 glass-effect rounded-lg hover:bg-white/10 transition-colors">Previous</button>`;
+        } else {
+             html += `<button class="px-4 py-2 glass-effect rounded-lg opacity-50 cursor-not-allowed">Previous</button>`;
+        }
+        
+        // Page Info
+        html += `<span class="px-4 py-2 text-gray-400 flex items-center">Page ${current} of ${total}</span>`;
+        
+        // Next Button
+        if (current < total) {
+            html += `<button onclick="loadBookings(${current + 1})" class="px-4 py-2 glass-effect rounded-lg hover:bg-white/10 transition-colors">Next</button>`;
+        } else {
+             html += `<button class="px-4 py-2 glass-effect rounded-lg opacity-50 cursor-not-allowed">Next</button>`;
+        }
+        
+        pagination.innerHTML = html;
+    }
+</script>
+{% endblock %}
